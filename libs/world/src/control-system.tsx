@@ -4,28 +4,31 @@ import type { EntityId, WorldStore } from '@world/core';
 import { KeyboardInput, type KeyBindings } from '@world/input';
 import { useEffect, useRef, useState } from 'react';
 import type { CameraRig } from './rig';
-import type { HumanSpawn } from './spawns';
+import type { ItemConfig } from './items/item';
+import { humanControllers } from './items/human';
 
 export interface ControlSystemProps {
   readonly store: WorldStore;
-  readonly spawns: readonly HumanSpawn[];
+  /** Scene config; humans' `controller` props are their default controllers. */
+  readonly items: readonly ItemConfig[];
   readonly rig: CameraRig;
   readonly keyBindings?: KeyBindings;
   /** Where keyboard events are read from. Defaults to window. */
   readonly keyTarget?: EventTarget;
 }
 
-/** Routes control: selected human -> keyboard, every other human -> its spawn's default controller (or none). */
-export function ControlSystem({ store, spawns, rig, keyBindings, keyTarget }: ControlSystemProps) {
+/** Routes control: selected human -> keyboard, every other human -> its configured controller (or none). */
+export function ControlSystem({ store, items, rig, keyBindings, keyTarget }: ControlSystemProps) {
   const [keyboard] = useState(() => new KeyboardInput(keyBindings));
   const [router] = useState(() => new ControlRouter());
 
   useEffect(() => keyboard.attach(keyTarget ?? window), [keyboard, keyTarget]);
 
   useEffect(() => {
+    const factories = humanControllers(items);
     const defaults = new Map<EntityId, HumanController | null>();
     const defaultFor = (id: EntityId): HumanController | null => {
-      if (!defaults.has(id)) defaults.set(id, spawns.find((s) => s.id === id)?.defaultController?.() ?? null);
+      if (!defaults.has(id)) defaults.set(id, factories.get(id)?.() ?? null);
       return defaults.get(id) ?? null;
     };
     const reconcile = (): void => {
@@ -58,7 +61,7 @@ export function ControlSystem({ store, spawns, rig, keyBindings, keyTarget }: Co
         store.getState().setControllerKind(id, null);
       }
     };
-  }, [store, spawns, router, keyboard]);
+  }, [store, items, router, keyboard]);
 
   const time = useRef(0);
   useFrame((_, delta) => {

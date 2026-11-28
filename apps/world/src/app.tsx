@@ -1,16 +1,16 @@
 import {
   ControlSystem,
-  Crates,
   Effects,
   FollowCamera,
-  HumanSpawner,
   Lighting,
-  Rocks,
   Terrain,
   useCameraRig,
   WorldCanvas,
+  WorldItems,
 } from '@world/world';
-import { ASSETS, HUMANS, SOLDIER } from './config/humans';
+import { ASSETS } from './config/assets';
+import { ITEM_REGISTRY } from './config/items';
+import { SCENE } from './config/scene';
 import { Hud } from './hud';
 import { store } from './store';
 
@@ -20,10 +20,8 @@ function Scene() {
     <>
       <Lighting rig={rig} environmentUrl={ASSETS.environment} />
       <Terrain grassUrl={ASSETS.grass} />
-      <Rocks />
-      <Crates textureUrl={ASSETS.crate} />
-      <HumanSpawner store={store} spawns={HUMANS} defaultAppearance={SOLDIER} />
-      <ControlSystem store={store} spawns={HUMANS} rig={rig} />
+      <WorldItems registry={ITEM_REGISTRY} items={SCENE} store={store} />
+      <ControlSystem store={store} items={SCENE} rig={rig} />
       <FollowCamera store={store} rig={rig} />
       <Effects />
     </>
