@@ -1,9 +1,12 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useBeforePhysicsStep, useRapier } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { LoopRepeat, type Group, type Mesh } from 'three';
+import { LoopRepeat, Vector3, type Group, type Mesh } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { HumanAppearance } from './appearance';
+import { FootIk, type GroundQuery } from './motion/foot-ik';
+import { PoweredRagdoll } from './motion/powered-ragdoll';
 
 export interface HumanModelProps {
   readonly appearance: HumanAppearance;
@@ -11,12 +14,26 @@ export interface HumanModelProps {
   readonly speedRef: RefObject<number>;
   readonly walkSpeed: number;
   readonly runSpeed: number;
+  /** When set, feet are planted and placed on this ground (foot locking + leg IK). */
+  readonly ground?: GroundQuery | undefined;
+  /** When set, the body is a powered ragdoll owned by this id (physics bodies tracking the animation). */
+  readonly ragdollOwner?: string | undefined;
+  /** Keyboard shortcuts (shove/limp) only act on the selected human. */
+  readonly selected?: boolean;
 }
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
 /** Skinned, animated model. Idle/walk/run blended by speed; walk and run share one gait phase. */
-export function HumanModel({ appearance, speedRef, walkSpeed, runSpeed }: HumanModelProps) {
+export function HumanModel({
+  appearance,
+  speedRef,
+  walkSpeed,
+  runSpeed,
+  ground,
+  ragdollOwner,
+  selected = false,
+}: HumanModelProps) {
   const group = useRef<Group>(null);
   const { scene, animations } = useGLTF(appearance.url);
   const model = useMemo(() => {
@@ -31,6 +48,29 @@ export function HumanModel({ appearance, speedRef, walkSpeed, runSpeed }: HumanM
     return c;
   }, [scene]);
   const { actions } = useAnimations(animations, group);
+  const footIk = useMemo(() => (ground ? new FootIk(model) : null), [ground, model]);
+  const { rapier, world } = useRapier();
+  const camera = useThree((st) => st.camera);
+  const ragdoll = useRef<PoweredRagdoll | null>(null);
+  useEffect(
+    () => () => {
+      ragdoll.current?.dispose();
+      ragdoll.current = null;
+    },
+    [model, ragdollOwner, world],
+  );
+  useBeforePhysicsStep((w) => ragdoll.current?.step(w.timestep));
+  useEffect(() => {
+    if (!ragdollOwner || !selected) return;
+    const onKey = (e: KeyboardEvent): void => {
+      const r = ragdoll.current;
+      if (!r || e.repeat) return;
+      if (e.code === 'KeyF') r.shove(camera.getWorldDirection(new Vector3()));
+      else if (e.code === 'KeyG') r.goLimp();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ragdollOwner, selected, camera]);
   const phase = useRef(0);
 
   const { idle, walk, run } = appearance.clips;
@@ -67,6 +107,19 @@ export function HumanModel({ appearance, speedRef, walkSpeed, runSpeed }: HumanM
     phase.current = (phase.current + (s / stride) * Math.min(delta, 0.1)) % 1;
     w.time = phase.current * walkDur;
     r.time = phase.current * runDur;
+  });
+
+  // Registered after useAnimations' own frame callback, so it sees this frame's animated pose.
+  useFrame((_, delta) => {
+    if (footIk && ground) {
+      group.current?.parent?.updateMatrixWorld(true);
+      footIk.update(delta, ground);
+    }
+    if (ragdollOwner) {
+      ragdoll.current ??= new PoweredRagdoll(rapier, world, model, { humanId: ragdollOwner });
+      ragdoll.current.captureTargets();
+      ragdoll.current.writePose();
+    }
   });
 
   return (

@@ -4,3 +4,4 @@ packages:
 onlyBuiltDependencies:
   - nx
   - '@swc/core'
+  - three-procedural-locomotion

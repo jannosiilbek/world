@@ -17,10 +17,14 @@ import {
   type Vec3,
 } from '@world/core';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import type { Group, Mesh } from 'three';
+import { Vector3, type Group, type Mesh } from 'three';
 import type { HumanAppearance } from './appearance';
 import { HumanModel } from './human-model';
 import { HumanMotor, type MotorTuning } from './human-motor';
+import type { GroundQuery } from './motion/foot-ik';
+import { CHARACTER_COLLISION_GROUPS } from './motion/powered-ragdoll';
+import { ProceduralModel } from './motion/procedural-model';
+import { useMotionSlice } from './motion/slice';
 
 export const CAPSULE_RADIUS = 0.3;
 export const CAPSULE_HALF_HEIGHT = 0.55;
@@ -59,7 +63,8 @@ export function Human({
   const collider = useRef<RapierCollider>(null);
   const visual = useRef<Group>(null);
   const speed = useRef(0);
-  const { world } = useRapier();
+  const { world, rapier } = useRapier();
+  const slice = useMotionSlice();
 
   const [motor] = useState(() => new HumanMotor(tuning, initialYaw));
   const state = useRef<HumanState>({
@@ -100,6 +105,25 @@ export function Human({
     };
   }, [world]);
 
+  /** Downward probe against the physics world (terrain, rocks, crates), ignoring this human's own bodies. */
+  const ground = useMemo<GroundQuery | undefined>(() => {
+    if (slice === 'baseline') return undefined;
+    const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+    const normal = new Vector3();
+    const ownBody = (c: RapierCollider): boolean => {
+      const parent = c.parent();
+      const data = parent?.userData as { humanId?: EntityId } | undefined;
+      return data?.humanId !== id;
+    };
+    return (x, y, z, maxDistance = 3) => {
+      ray.origin = { x, y, z };
+      const hit = world.castRayAndGetNormal(ray, maxDistance, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, undefined, ownBody);
+      if (!hit) return null;
+      normal.set(hit.normal.x, hit.normal.y, hit.normal.z);
+      return { y: y - hit.timeOfImpact, normal };
+    };
+  }, [slice, rapier, world, id]);
+
   useBeforePhysicsStep((w) => {
     const b = body.current;
     const col = collider.current;
@@ -112,7 +136,13 @@ export function Human({
     // Snapping would glue the feet back down on the take-off step of a jump.
     if (v.y > 0) controller.disableSnapToGround();
     else controller.enableSnapToGround(SNAP_DISTANCE);
-    controller.computeColliderMovement(col, { x: v.x * dt, y: v.y * dt, z: v.z * dt });
+    controller.computeColliderMovement(
+      col,
+      { x: v.x * dt, y: v.y * dt, z: v.z * dt },
+      undefined,
+      // Own ragdoll parts must not block the capsule.
+      slice === 'ragdoll' ? CHARACTER_COLLISION_GROUPS : undefined,
+    );
     const m = controller.computedMovement();
     const grounded = controller.computedGrounded();
     b.setNextKinematicTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
@@ -154,16 +184,24 @@ export function Human({
       <CapsuleCollider
         ref={collider}
         args={[CAPSULE_HALF_HEIGHT, CAPSULE_RADIUS]}
+        {...(slice === 'ragdoll' ? { collisionGroups: CHARACTER_COLLISION_GROUPS } : {})}
         position={[0, CAPSULE_CENTER_Y, 0]}
       />
       <group ref={visual}>
         <Suspense fallback={null}>
-          <HumanModel
-            appearance={appearance}
-            speedRef={speed}
-            walkSpeed={motor.tuning.walkSpeed}
-            runSpeed={motor.tuning.runSpeed}
-          />
+          {slice === 'procedural' && ground ? (
+            <ProceduralModel appearance={appearance} ground={ground} state={state} initialYaw={initialYaw} seed={seedOf(id)} />
+          ) : (
+            <HumanModel
+              appearance={appearance}
+              speedRef={speed}
+              walkSpeed={motor.tuning.walkSpeed}
+              runSpeed={motor.tuning.runSpeed}
+              ground={ground}
+              ragdollOwner={slice === 'ragdoll' ? id : undefined}
+              selected={selected}
+            />
+          )}
         </Suspense>
       </group>
       <mesh
@@ -178,6 +216,13 @@ export function Human({
       {selected && <SelectionRing />}
     </RigidBody>
   );
+}
+
+/** Stable per-human integer seed. */
+function seedOf(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return (h >>> 0) % 100000;
 }
 
 function SelectionRing() {

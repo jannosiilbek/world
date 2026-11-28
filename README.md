@@ -173,3 +173,14 @@ Checked on 2026-11-28 for skills published by the authors of the libraries used 
   contributors.
 - **Skipped: community skills** such as `CloudAI-X/threejs-skills` and the various zustand or Vite skill
   repos. They don't come from the library authors, so they don't meet the bar.
+
+## Motion experiments
+
+The live site has a picker (top right) to compare motion pipelines, via `?slice=`:
+
+| Slice | What it does |
+|---|---|
+| `baseline` | Idle/walk/run clips blended by speed (default). |
+| `footik` | Clips + foot locking, two-bone leg IK onto the physics ground, pelvis drop (`libs/entities/src/motion/foot-ik.ts`). |
+| `ragdoll` | Foot IK + a powered ragdoll: 14 Rapier bodies track the animation with velocity motors. `F` shove, `G` go limp (`motion/powered-ragdoll.ts`). |
+| `procedural` | No clips: [three-procedural-locomotion](https://github.com/PabloMesquida/three-procedural-locomotion) computes gait, footsteps and posture; `&style=tired\|sneaky\|athletic\|heavy` (`motion/procedural-model.tsx`). |

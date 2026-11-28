@@ -47,3 +47,38 @@ body,
 .hud .muted {
   color: #9fb0bd;
 }
+.slices {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgb(12 18 24 / 0.62);
+  backdrop-filter: blur(8px);
+  color: #e8eef3;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.slice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.slice-links a {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  color: #e8eef3;
+  text-decoration: none;
+}
+.slice-links a[aria-current='page'] {
+  background: #7cf3ff;
+  border-color: #7cf3ff;
+  color: #0c1218;
+  font-weight: 600;
+}
+.slice-hint {
+  opacity: 0.8;
+}

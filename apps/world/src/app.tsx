@@ -8,10 +8,12 @@ import {
   WorldCanvas,
   WorldItems,
 } from '@world/world';
+import { MotionSliceContext, MotionStyleContext } from '@world/entities';
 import { ASSETS } from './config/assets';
 import { ITEM_REGISTRY } from './config/items';
 import { SCENE } from './config/scene';
 import { Hud } from './hud';
+import { currentSlice, currentStyle, SliceSwitcher } from './slices';
 import { store } from './store';
 
 function Scene() {
@@ -31,10 +33,15 @@ function Scene() {
 export function App() {
   return (
     <>
-      <WorldCanvas debugPhysics={import.meta.env.DEV && location.search.includes('debug')}>
-        <Scene />
-      </WorldCanvas>
+      <MotionSliceContext value={currentSlice}>
+        <MotionStyleContext value={currentStyle}>
+          <WorldCanvas debugPhysics={import.meta.env.DEV && location.search.includes('debug')}>
+            <Scene />
+          </WorldCanvas>
+        </MotionStyleContext>
+      </MotionSliceContext>
       <Hud />
+      <SliceSwitcher />
     </>
   );
 }
