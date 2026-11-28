@@ -8,7 +8,8 @@ type Body = ReturnType<World['createRigidBody']>;
 /** Collision group bits. Ragdoll parts ignore each other and their own character capsule. */
 export const GROUP_RAGDOLL = 0x0002;
 export const GROUP_CHARACTER = 0x0004;
-const groups = (membership: number, filter: number): number => ((membership & 0xffff) << 16) | (filter & 0xffff);
+const groups = (membership: number, filter: number): number =>
+  ((membership & 0xffff) << 16) | (filter & 0xffff);
 export const CHARACTER_COLLISION_GROUPS = groups(GROUP_CHARACTER, 0xffff);
 const PART_COLLISION_GROUPS = groups(GROUP_RAGDOLL, 0xffff & ~(GROUP_RAGDOLL | GROUP_CHARACTER));
 
@@ -134,7 +135,10 @@ export class PoweredRagdoll {
         const pt = parent.body.translation();
         const pr = parent.body.rotation();
         _q.set(pr.x, pr.y, pr.z, pr.w).invert();
-        const anchor = pos.clone().sub(_p.set(pt.x, pt.y, pt.z)).applyQuaternion(_q);
+        const anchor = pos
+          .clone()
+          .sub(_p.set(pt.x, pt.y, pt.z))
+          .applyQuaternion(_q);
         world.createImpulseJoint(
           rapier.JointData.spherical({ x: anchor.x, y: anchor.y, z: anchor.z }, { x: 0, y: 0, z: 0 }),
           parent.body,
@@ -189,7 +193,9 @@ export class PoweredRagdoll {
         true,
       );
       const tr = b.translation();
-      _d.copy(p.targetPos).sub(_p.set(tr.x, tr.y, tr.z)).multiplyScalar(t.linearGain / dt);
+      _d.copy(p.targetPos)
+        .sub(_p.set(tr.x, tr.y, tr.z))
+        .multiplyScalar(t.linearGain / dt);
       const v = b.linvel();
       b.setLinvel({ x: v.x + (_d.x - v.x) * s, y: v.y + (_d.y - v.y) * s, z: v.z + (_d.z - v.z) * s }, true);
     }

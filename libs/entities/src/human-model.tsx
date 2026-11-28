@@ -2,7 +2,7 @@ import { useAnimations, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useBeforePhysicsStep, useRapier } from '@react-three/rapier';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { LoopRepeat, Vector3, type Group, type Mesh } from 'three';
+import { LoopRepeat, Quaternion, Vector3, type Bone, type Group, type Mesh, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { HumanAppearance } from './appearance';
 import { FootIk, type GroundQuery } from './motion/foot-ik';
@@ -109,8 +109,38 @@ export function HumanModel({
     r.time = phase.current * runDur;
   });
 
+  // AnimationMixer only writes a bone when its clip value changes, so a constant track (e.g. a still
+  // head) would keep last frame's IK/ragdoll edits and feed them back as the "animated" pose. Keep the
+  // animated pose and put it back before the mixer runs.
+  const animated = useMemo(() => {
+    const bones: Object3D[] = [];
+    model.traverse((o) => {
+      if ((o as Bone).isBone) bones.push(o);
+    });
+    return {
+      bones,
+      pos: bones.map(() => new Vector3()),
+      rot: bones.map(() => new Quaternion()),
+      valid: false,
+    };
+  }, [model]);
+  useFrame(() => {
+    if (!animated.valid) return;
+    animated.bones.forEach((b, i) => {
+      b.position.copy(animated.pos[i] as Vector3);
+      b.quaternion.copy(animated.rot[i] as Quaternion);
+    });
+  }, -1);
+
   // Registered after useAnimations' own frame callback, so it sees this frame's animated pose.
   useFrame((_, delta) => {
+    if (footIk || ragdollOwner) {
+      animated.bones.forEach((b, i) => {
+        (animated.pos[i] as Vector3).copy(b.position);
+        (animated.rot[i] as Quaternion).copy(b.quaternion);
+      });
+      animated.valid = true;
+    }
     if (footIk && ground) {
       group.current?.parent?.updateMatrixWorld(true);
       footIk.update(delta, ground);

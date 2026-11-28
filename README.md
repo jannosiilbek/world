@@ -174,16 +174,62 @@ Checked on 2026-11-28 for skills published by the authors of the libraries used 
 - **Skipped: community skills** such as `CloudAI-X/threejs-skills` and the various zustand or Vite skill
   repos. They don't come from the library authors, so they don't meet the bar.
 
+## The human: Anny
+
+The default human is a realistic adult built from [naver/anny](https://github.com/naver/anny), a
+parametric body model, and exported to `apps/world/public/assets/models/anny/anny.glb` by
+`tools/anny-export/export.py`. `?human=soldier` switches back to the three.js Soldier.
+
+- **Body:** `Anny(rig="mixamo", topology="anny")`, an adult male phenotype (`PHENOTYPE` in the script),
+  1.81 m. The skin uses the 52 Mixamo bone names, plus the `HeadTop_End` / `*Toe_End` leaf bones.
+- **Bind pose:** a T-pose (arms horizontal), re-posed from Anny's A-pose with linear blend skinning.
+  A `TPose` clip is included for retargeting tools.
+- **Skeleton list:** `libs/entities/src/anny/anny-bones.ts` (generated). It has the bone names, parent
+  indices, rest joint positions, the model height, and the measured no-foot-slide speeds of the
+  Walk / Run clips (`ANNY_CLIP_SPEEDS`, used by the appearance).
+- **Clips:** Walk and Run are retargeted from the Soldier's Mixamo clips by bone name. Each bone is
+  first swung to the Soldier's rest direction, then world-space deltas are applied, hip height is
+  scaled and root drift removed. Idle is synthesized (relaxed stance, breathing, weight shift),
+  because the Soldier's idle is a rifle stance.
+- **Looks:** these are MakeHuman system assets (CC0), fitted with their `.mhclo` proxies onto the full
+  hm08 base mesh and skinned from Anny's weights:
+  - skin: `young_caucasian_male`
+  - high-poly brown eyes
+  - `eyebrow001`, `eyelashes01`
+  - `short02` hair
+  - `male_casualsuit06` (t-shirt, jeans)
+  - `shoes05`
+
+  Body faces under the clothes are removed. Skin and cotton use `KHR_materials_sheen`.
+
+Regenerate (Python 3.12 via [uv](https://docs.astral.sh/uv/)):
+
+```
+cd tools/anny-export
+mkdir -p .cache && curl -L -o .cache/mh.zip \
+  https://mirror1.makehuman.net/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+unzip -q .cache/mh.zip -d .cache/mh
+uv run python export.py   # writes anny.glb and anny-bones.ts
+```
+
+Licenses:
+
+- Anny code: Apache-2.0. Anny's model data comes from MakeHuman and is CC0. The `smplx` topology is
+  not used, because it is non-commercial.
+- MakeHuman system assets (skin, eyes, brows, lashes, hair, clothes, shoes): CC0 1.0, released by
+  Data Collection AB / the MakeHuman team in 2020. See the header of each `.mhclo` / `.mhmat` file.
+- Walk / Run motion: Mixamo animations from the three.js `Soldier.glb` example, for development use only.
+
 ## Motion experiments
 
-The live site has a picker (top right) to compare motion pipelines, via `?slice=`:
+Open the page with `?slice=<name>` to compare motion pipelines (the picker then shows top right). Without it the human runs the `physical` pipeline; `ragdoll` is the kinematic fallback:
 
-| Slice | What it does |
-|---|---|
-| `baseline` | Idle/walk/run clips blended by speed (default). |
-| `footik` | Clips + foot locking, two-bone leg IK onto the physics ground, pelvis drop (`libs/entities/src/motion/foot-ik.ts`). |
-| `ragdoll` | Foot IK + a powered ragdoll: 14 Rapier bodies track the animation with velocity motors. `F` shove, `G` go limp (`motion/powered-ragdoll.ts`). |
-| `procedural` | No clips: [three-procedural-locomotion](https://github.com/PabloMesquida/three-procedural-locomotion) computes gait, footsteps and posture; `&style=tired\|sneaky\|athletic\|heavy` (`motion/procedural-model.tsx`). |
-| `physical` | Fully simulated body: [MuJoCo](https://github.com/google-deepmind/mujoco) WASM physics at 960 Hz, driven by the [ProtoMotions](https://github.com/NVlabs/ProtoMotions) anatomical SOMA motion-tracking policy (ONNX, 30 Hz, in a Web Worker) following motion-matched CMU mocap. Feet really carry the body; hills are a MuJoCo heightfield. `Space` jump, `F` shove, `G` go limp (`motion/physical/`). |
+| Slice        | What it does                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseline`   | Idle/walk/run clips blended by speed.                                                                                                                                                                                                                                                                                                                                                                   |
+| `footik`     | Clips + foot locking, two-bone leg IK onto the physics ground, pelvis drop (`libs/entities/src/motion/foot-ik.ts`).                                                                                                                                                                                                                                                                                     |
+| `ragdoll`    | Foot IK + a powered ragdoll: 14 Rapier bodies track the animation with velocity motors. `F` shove, `G` go limp (`motion/powered-ragdoll.ts`). **Default.**                                                                                                                                                                                                                                              |
+| `procedural` | No clips: [three-procedural-locomotion](https://github.com/PabloMesquida/three-procedural-locomotion) computes gait, footsteps and posture; `&style=tired\|sneaky\|athletic\|heavy` (`motion/procedural-model.tsx`).                                                                                                                                                                                    |
+| `physical`   | Fully simulated body: [MuJoCo](https://github.com/google-deepmind/mujoco) WASM physics at 960 Hz, driven by the [ProtoMotions](https://github.com/NVlabs/ProtoMotions) anatomical SOMA motion-tracking policy (ONNX, 30 Hz, in a Web Worker) following motion-matched CMU mocap. Feet really carry the body; hills are a MuJoCo heightfield. `Space` jump, `F` shove, `G` go limp (`motion/physical/`). |
 
 Credits: tracker checkpoint from NVIDIA ProtoMotions under the NVIDIA Open Model License; motion data from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/) (BVH conversion by cgspeed).

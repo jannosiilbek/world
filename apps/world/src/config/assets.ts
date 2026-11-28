@@ -1,4 +1,4 @@
-import type { HumanAppearance } from '@world/entities';
+import { ANNY_CLIP_SPEEDS, type HumanAppearance } from '@world/entities';
 
 /** Resolves a file in public/assets against Vite's base (so it works under GitHub Pages' /world/). */
 export const asset = (path: string): string => `${import.meta.env.BASE_URL}assets/${path}`;
@@ -26,6 +26,6 @@ export const ANNY: HumanAppearance = {
   scale: 1,
   yawOffset: 0,
   clips: { idle: 'Idle', walk: 'Walk', run: 'Run' },
-  walkClipSpeed: 1.3,
-  runClipSpeed: 4.2,
+  walkClipSpeed: ANNY_CLIP_SPEEDS.walk,
+  runClipSpeed: ANNY_CLIP_SPEEDS.run,
 };

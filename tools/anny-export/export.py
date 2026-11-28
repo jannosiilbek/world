@@ -242,8 +242,29 @@ def build_anny():
     heads[:, 1] += lift
     tails[:, 1] += lift
     assert np.allclose(poses[:, :3, 3] @ C.T + [0, lift, 0], heads, atol=1e-4), "bone pose origin != head"
-    return {"names": list(full.bone_labels), "parents": list(full.bone_parents), "parts": parts,
-            "rots": rots, "heads": heads, "tails": tails}
+    a = {"names": list(full.bone_labels), "parents": list(full.bone_parents), "parts": parts,
+         "rots": rots, "heads": heads, "tails": tails}
+    add_end_bones(a)
+    return a
+
+
+# Mixamo leaf bones Anny's rig lacks; the ragdoll and foot IK measure segments to them. Appended after
+# Anny's 52 bones so their indices stay stable. They carry no skin weight.
+END_BONES = [("mixamorig:HeadTop_End", "mixamorig:Head"), ("mixamorig:LeftToe_End", "mixamorig:LeftToeBase"),
+             ("mixamorig:RightToe_End", "mixamorig:RightToeBase")]
+
+
+def add_end_bones(a) -> None:
+    for name, parent in END_BONES:
+        p = a["names"].index(parent)
+        head = a["tails"][p]
+        a["names"].append(name)
+        a["parents"].append(p)
+        a["rots"] = np.concatenate([a["rots"], a["rots"][p][None]])
+        a["heads"] = np.concatenate([a["heads"], head[None]])
+        a["tails"] = np.concatenate([a["tails"], (head + 0.3 * (head - a["heads"][p]))[None]])
+    for part in a["parts"]:
+        part["W"] = np.pad(part["W"], ((0, 0), (0, len(END_BONES))))
 
 
 # ---------------------------------------------------------------- Soldier clips
@@ -427,6 +448,33 @@ def retarget(a, sol: Soldier):
     return clips
 
 
+def stance_speed(a, clip) -> float:
+    """Ground speed (m/s) at which the clip's feet don't slide: how fast the planted foot moves backwards."""
+    times, local_q, hip_t = clip
+    rest_t = {b: (a["rots"][p].T @ (a["heads"][b] - a["heads"][p]) if p >= 0 else None) for b, p in enumerate(a["parents"])}
+    feet = [a["names"].index("mixamorig:LeftFoot"), a["names"].index("mixamorig:RightFoot")]
+    track = []
+    for f in range(len(times)):
+        wr, wp = {}, {}
+        for b, p in enumerate(a["parents"]):
+            q = quat_to_mat(local_q[f, b])
+            if p < 0:
+                wr[b], wp[b] = q, hip_t[f]
+            else:
+                wr[b], wp[b] = wr[p] @ q, wp[p] + wr[p] @ rest_t[b]
+        track.append([wp[i] for i in feet])
+    track = np.array(track)  # frames x 2 x 3
+    floor = track[:, :, 1].min()
+    speeds = []
+    for f in range(1, len(times) - 1):
+        k = int(np.argmin(track[f, :, 1]))  # lower foot, counted only while on the floor
+        if track[f, k, 1] > floor + 0.03:
+            continue
+        v = (track[f + 1, k] - track[f - 1, k]) / (times[f + 1] - times[f - 1])
+        speeds.append(abs(v[2]))
+    return float(np.median(speeds))
+
+
 def rot(axis: str, deg: float) -> np.ndarray:
     c, s_ = np.cos(np.radians(deg)), np.sin(np.radians(deg))
     if axis == "x":
@@ -453,10 +501,10 @@ def synth_idle(a, seconds: float = 8.0):
             "Neck": rot("x", 4 + 0.5 * breath),
             "LeftShoulder": rot("z", -1.0 * breath),
             "RightShoulder": rot("z", 1.0 * breath),
-            "LeftArm": rot("x", -6) @ rot("z", -76 + 1.5 * breath),
-            "RightArm": rot("x", -6) @ rot("z", 76 - 1.5 * breath),
-            "LeftForeArm": rot("x", -14) @ rot("y", 20),
-            "RightForeArm": rot("x", -14) @ rot("y", -20),
+            "LeftArm": rot("x", -4) @ rot("z", -83 + 1.0 * breath),
+            "RightArm": rot("x", -4) @ rot("z", 83 - 1.0 * breath),
+            "LeftForeArm": rot("x", -12) @ rot("y", 45),
+            "RightForeArm": rot("x", -12) @ rot("y", -45),
             "LeftUpLeg": rot("z", -1.5 + 0.8 * sway),
             "RightUpLeg": rot("z", 1.5 + 0.8 * sway),
             "LeftFoot": rot("z", 1.5 - 0.8 * sway),
@@ -526,10 +574,10 @@ def encode_image(path: Path, alpha: bool, size: int) -> tuple[bytes, str]:
 # glTF material per part. Alpha-cut cards (hair, brows, lashes) use MASK; cloth and skin get sheen.
 MATERIAL_STYLE = {
     "body": {"roughness": 0.52, "sheen": ([0.32, 0.14, 0.11], 0.45), "size": 2048},
-    "eyes": {"roughness": 0.08, "size": 512},
+    "eyes": {"roughness": 0.08, "alpha": 0.5, "size": 512},  # cornea shell is transparent in the texture
     "eyebrows": {"roughness": 0.8, "alpha": 0.35, "size": 512},
     "eyelashes": {"roughness": 0.8, "alpha": 0.35, "size": 512},
-    "hair": {"roughness": 0.6, "alpha": 0.4, "size": 1024},
+    "hair": {"roughness": 0.6, "alpha": 0.25, "size": 1024},
     "clothes": {"roughness": 0.92, "sheen": ([0.35, 0.35, 0.38], 0.7), "size": 2048},
     "shoes": {"roughness": 0.65, "size": 1024},
 }
@@ -682,6 +730,9 @@ def write_bones(a):
         "",
         "export type AnnyBoneName = (typeof ANNY_BONES)[number]['name'];",
         "",
+        "/** Ground speed (m/s) at which the Walk / Run clips play at 1x without foot sliding (measured). */",
+        f"export const ANNY_CLIP_SPEEDS = {{ walk: {a['clip_speeds']['Walk']:.3f}, run: {a['clip_speeds']['Run']:.3f} }} as const;",
+        "",
         f"/** Standing height of the exported model (m). */",
         f"export const ANNY_HEIGHT = {height(a):.4f};",
         "",
@@ -698,6 +749,8 @@ if __name__ == "__main__":
     rebind_to_tpose(a, sol)
     clips = retarget(a, sol)
     clips["Idle"] = synth_idle(a)
+    a["clip_speeds"] = {name: stance_speed(a, clips[name]) for name in ("Walk", "Run")}
+    print("clip speeds (no foot sliding):", {k: round(v, 2) for k, v in a["clip_speeds"].items()})
     write_glb(a, clips)
     write_bones(a)
     print(f"standing height {height(a):.3f} m")

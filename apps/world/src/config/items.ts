@@ -5,10 +5,13 @@ import {
   rockItem,
   type ItemConfigOf,
 } from '@world/world';
-import { ANNY, ASSETS } from './assets';
+import { ANNY, ASSETS, SOLDIER } from './assets';
+
+/** `?human=soldier` swaps back to the three.js Soldier for comparison. */
+const HUMAN = new URLSearchParams(location.search).get('human') === 'soldier' ? SOLDIER : ANNY;
 
 /** Every kind of item the world can contain. Add a definition here once. */
-const DEFINITIONS = [rockItem, createCrateItem(ASSETS.crate), createHumanItem(ANNY)] as const;
+const DEFINITIONS = [rockItem, createCrateItem(ASSETS.crate), createHumanItem(HUMAN)] as const;
 
 export const ITEM_REGISTRY = createItemRegistry(DEFINITIONS);
 

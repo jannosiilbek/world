@@ -14,7 +14,7 @@ import { ASSETS } from './config/assets';
 import { ITEM_REGISTRY } from './config/items';
 import { SCENE } from './config/scene';
 import { Hud } from './hud';
-import { currentSlice, currentStyle, SliceSwitcher } from './slices';
+import { currentSlice, currentStyle, showSlicePicker, SliceSwitcher } from './slices';
 import { store } from './store';
 
 PHYSICAL_ASSETS.base = `${import.meta.env.BASE_URL}assets/physical/`;
@@ -46,7 +46,7 @@ export function App() {
         </MotionStyleContext>
       </MotionSliceContext>
       <Hud />
-      <SliceSwitcher />
+      {showSlicePicker && <SliceSwitcher />}
     </>
   );
 }

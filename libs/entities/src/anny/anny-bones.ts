@@ -55,9 +55,15 @@ export const ANNY_BONES = [
   { name: 'mixamorig:RightHandThumb1', parent: 36, rest: [-0.7518, 1.5057, -0.0145] },
   { name: 'mixamorig:RightHandThumb2', parent: 49, rest: [-0.7771, 1.4911, 0.0] },
   { name: 'mixamorig:RightHandThumb3', parent: 50, rest: [-0.8066, 1.4741, 0.0171] },
+  { name: 'mixamorig:HeadTop_End', parent: 32, rest: [-0.0018, 1.8102, -0.021] },
+  { name: 'mixamorig:LeftToe_End', parent: 4, rest: [0.1428, 0.0313, 0.1588] },
+  { name: 'mixamorig:RightToe_End', parent: 8, rest: [-0.1407, 0.0281, 0.1626] },
 ] as const;
 
 export type AnnyBoneName = (typeof ANNY_BONES)[number]['name'];
+
+/** Ground speed (m/s) at which the Walk / Run clips play at 1x without foot sliding (measured). */
+export const ANNY_CLIP_SPEEDS = { walk: 1.644, run: 3.911 } as const;
 
 /** Standing height of the exported model (m). */
 export const ANNY_HEIGHT = 1.8063;

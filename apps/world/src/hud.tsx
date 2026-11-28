@@ -17,8 +17,8 @@ export function Hud() {
         <kbd>W</kbd>
         <kbd>A</kbd>
         <kbd>S</kbd>
-        <kbd>D</kbd> / arrows move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag to orbit · scroll to
-        zoom
+        <kbd>D</kbd> / arrows move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>F</kbd> shove ·{' '}
+        <kbd>G</kbd> go limp · drag to orbit · scroll to zoom
       </div>
     </div>
   );

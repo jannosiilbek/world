@@ -2,7 +2,11 @@ import { isMotionSlice, MOTION_SLICES, PROCEDURAL_STYLES, type MotionSlice } fro
 
 /** Which experimental motion pipeline this page runs, from `?slice=`. */
 const param = new URLSearchParams(location.search).get('slice');
+// Default: the physics-driven Anny. `?slice=ragdoll` is the kinematic fallback (clips + foot IK +
+// powered ragdoll).
 export const currentSlice: MotionSlice = isMotionSlice(param) ? param : 'physical';
+/** The experiment picker only shows when a slice was asked for in the URL. */
+export const showSlicePicker = param !== null;
 
 type Style = (typeof PROCEDURAL_STYLES)[number];
 const styleParam = new URLSearchParams(location.search).get('style');
@@ -11,9 +15,18 @@ export const currentStyle: Style | undefined = PROCEDURAL_STYLES.find((s) => s =
 
 const LABELS: Record<MotionSlice, { title: string; hint: string }> = {
   baseline: { title: 'Baseline', hint: 'Canned idle/walk/run clips blended by speed.' },
-  footik: { title: 'Foot IK', hint: 'Feet planted while in contact, legs reach the real ground, pelvis drops on uneven ground. Try rocks, crates and hills.' },
-  ragdoll: { title: 'Powered ragdoll', hint: 'Physics body follows the animation with motors. F shove · G go limp · bump into crates.' },
-  procedural: { title: 'Procedural', hint: 'No clips: gait, footsteps and posture computed every frame. Try hills, rocks, crates, jumping.' },
+  footik: {
+    title: 'Foot IK',
+    hint: 'Feet planted while in contact, legs reach the real ground, pelvis drops on uneven ground. Try rocks, crates and hills.',
+  },
+  ragdoll: {
+    title: 'Powered ragdoll',
+    hint: 'Physics body follows the animation with motors. F shove · G go limp · bump into crates.',
+  },
+  procedural: {
+    title: 'Procedural',
+    hint: 'No clips: gait, footsteps and posture computed every frame. Try hills, rocks, crates, jumping.',
+  },
   physical: {
     title: 'Physical',
     hint: 'Fully simulated body (MuJoCo, 52 motors) balanced by an RL tracking policy following motion-matched mocap. WASD walk · Shift run · Space jump · F shove · G go limp. Hills are real physics too.',
