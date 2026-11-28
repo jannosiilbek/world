@@ -44,7 +44,13 @@ export interface GeomInfo {
 }
 
 export type FromWorker =
-  | { readonly type: 'ready'; readonly geoms: readonly GeomInfo[]; readonly bodyNames: readonly string[] }
+  | {
+      readonly type: 'ready';
+      readonly geoms: readonly GeomInfo[];
+      readonly bodyNames: readonly string[];
+      /** nbody × 3 body positions in the T-pose (qpos0). */
+      readonly rest: readonly number[];
+    }
   | {
       readonly type: 'frame';
       readonly time: number;
@@ -55,5 +61,7 @@ export type FromWorker =
       readonly clip: string;
       readonly policyMs: number;
       readonly physicsMs: number;
+      /** Falls (not counting going limp) since start. */
+      readonly falls: number;
     }
   | { readonly type: 'error'; readonly message: string };

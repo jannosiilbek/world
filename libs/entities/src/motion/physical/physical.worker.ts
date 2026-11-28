@@ -8,6 +8,7 @@ import { MotionMatcher, type ClipIndex, type MotionIntent } from './motion-match
 import { PhysicalHumanSim, policyInputDims, type TrackerSpec } from './physical-sim';
 import { sampleGrid, type FromWorker, type TerrainGrid, type ToWorker } from './protocol';
 import { headingOf } from './quat';
+import { limitOnSlope } from './slope';
 
 /**
  * Runs the physical human off the main thread: MuJoCo physics at 960 Hz and the tracking policy at 30 Hz,
@@ -21,6 +22,7 @@ let intent: MotionIntent = { vx: 0, vy: 0, facing: 0, jump: false };
 let jumpPending = false;
 let push: { body: number; f: [number, number, number]; steps: number } | null = null;
 let fallenFor = 0;
+let falls = 0;
 let limpFor = 0;
 let spawn = { x: 0, y: 0, heading: 0 };
 
@@ -73,6 +75,9 @@ async function init(base: string, x: number, y: number, heading: number, terrain
     s.groundHeight = (gx, gy) => sampleGrid(terrain, gx, gy);
   }
   const fk = new mj.MjData(s.model);
+  // Body positions in the model's T-pose (qpos0), for calibrating a skinned mesh against.
+  mj.mj_kinematics(s.model, fk);
+  const rest = Array.from((fk.xpos as Float64Array).subarray(0, s.model.nbody * 3));
   const feet = [s.model.body('LeftFoot').id, s.model.body('RightFoot').id];
   matcher = new MotionMatcher(index, new Float32Array(clips), (q, out) => {
     (fk.qpos as Float64Array).set(q);
@@ -102,7 +107,7 @@ async function init(base: string, x: number, y: number, heading: number, terrain
     });
   }
   const names = Array.from({ length: m.nbody }, (_, i) => m.body(i).name);
-  post({ type: 'ready', geoms, bodyNames: names });
+  post({ type: 'ready', geoms, bodyNames: names, rest });
   void loop();
 }
 
@@ -125,11 +130,13 @@ async function loop(): Promise<void> {
     const xpos = d.xpos as Float64Array, xquat = d.xquat as Float64Array;
     const root = { x: xpos[3]!, y: xpos[4]!, heading: headingOf(xquat.subarray(4, 8)) };
     const head = s.model.body('Head').id;
-    const headZ = xpos[head * 3 + 2]!;
+    // Head height above the ground under it (the terrain is not flat).
+    const headZ = xpos[head * 3 + 2]! - s.groundHeight(xpos[head * 3]!, xpos[head * 3 + 1]!);
     // Fallen: lie there a moment, then get back up where we fell.
     if (headZ < 0.7 && limpFor === 0) fallenFor += dt;
     else fallenFor = 0;
     if (fallenFor > 1.5 || limpFor > 3) {
+      if (limpFor === 0) falls++;
       spawn = { ...root };
       respawn();
     }
@@ -138,7 +145,7 @@ async function loop(): Promise<void> {
       limpFor += dt;
       s.stepLimp();
     } else {
-      mm.advance(dt, { ...intent, jump: jumpPending }, root);
+      mm.advance(dt, limitOnSlope({ ...intent, jump: jumpPending }, root.x, root.y, s.groundHeight), root);
       jumpPending = false;
       if (push && push.steps-- > 0) s.setForce(push.body, ...push.f);
       else if (push) {
@@ -162,6 +169,7 @@ async function loop(): Promise<void> {
         clip: limpFor > 0 ? 'limp' : mm.current,
         policyMs: s.lastPolicyMs,
         physicsMs: s.lastPhysicsMs,
+        falls,
       },
       [pos.buffer, quat.buffer],
     );

@@ -19,6 +19,7 @@ import { store } from './store';
 
 PHYSICAL_ASSETS.base = `${import.meta.env.BASE_URL}assets/physical/`;
 PHYSICAL_ASSETS.terrain = terrainHeight;
+PHYSICAL_ASSETS.showCapsules = new URLSearchParams(location.search).get('debug') === 'capsules';
 
 function Scene() {
   const rig = useCameraRig();

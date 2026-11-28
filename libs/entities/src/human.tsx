@@ -28,7 +28,9 @@ import { PhysicalBody, yawToHeading, type PhysicalHandle } from './motion/physic
 import { useMotionSlice } from './motion/slice';
 
 /** Where the physical human's assets are served (set by the app; Vite base path aware). */
-export const PHYSICAL_ASSETS: { base: string; terrain?: (x: number, z: number) => number } = { base: '/assets/physical/' };
+export const PHYSICAL_ASSETS: { base: string; terrain?: (x: number, z: number) => number; showCapsules?: boolean } = {
+  base: '/assets/physical/',
+};
 /** The tracker's mocap tops out around 3.6 m/s (CMU jog/run). */
 const PHYSICAL_MAX_SPEED = 3.6;
 /** Index of the chest in the tracker's body order. */
@@ -220,7 +222,7 @@ export function Human({
     const el = document.getElementById('physical-stats');
     if (!pose || !el || statsAt.current > 0) return;
     statsAt.current = 0.25;
-    el.textContent = `Reference: ${pose.clip} · policy ${pose.policyMs.toFixed(1)} ms · physics ${pose.physicsMs.toFixed(1)} ms per 33 ms step`;
+    el.textContent = `Reference: ${pose.clip} · policy ${pose.policyMs.toFixed(1)} ms · physics ${pose.physicsMs.toFixed(1)} ms per 33 ms step · falls ${pose.falls}`;
   });
 
   const [hovered, setHovered] = useState(false);
@@ -234,7 +236,15 @@ export function Human({
   return (
     <>
     {slice === 'physical' && (
-      <PhysicalBody base={PHYSICAL_ASSETS.base} terrain={PHYSICAL_ASSETS.terrain} spawn={spawnVec} yaw={initialYaw} handle={(h) => (physical.current = h)} />
+      <PhysicalBody
+        base={PHYSICAL_ASSETS.base}
+        terrain={PHYSICAL_ASSETS.terrain}
+        spawn={spawnVec}
+        yaw={initialYaw}
+        handle={(h) => (physical.current = h)}
+        skin={{ url: appearance.url }}
+        showCapsules={PHYSICAL_ASSETS.showCapsules ?? false}
+      />
     )}
     <RigidBody
       ref={body}

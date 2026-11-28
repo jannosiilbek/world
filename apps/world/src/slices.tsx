@@ -2,7 +2,7 @@ import { isMotionSlice, MOTION_SLICES, PROCEDURAL_STYLES, type MotionSlice } fro
 
 /** Which experimental motion pipeline this page runs, from `?slice=`. */
 const param = new URLSearchParams(location.search).get('slice');
-export const currentSlice: MotionSlice = isMotionSlice(param) ? param : 'baseline';
+export const currentSlice: MotionSlice = isMotionSlice(param) ? param : 'physical';
 
 type Style = (typeof PROCEDURAL_STYLES)[number];
 const styleParam = new URLSearchParams(location.search).get('style');
