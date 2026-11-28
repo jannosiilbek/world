@@ -34,6 +34,9 @@ export interface WorldItemDefinition<TType extends string = string, TProps exten
   readonly physics: ItemPhysics;
   /** Extra height of the origin above the ground surface, e.g. half a box. */
   readonly groundOffset?: (props: TProps) => number;
+  /** Radius (m) of the item's base. The item then sits on the lowest ground under it, so it doesn't
+   * float on slopes. */
+  readonly footprint?: (props: TProps) => number;
   /** Rendered at the item's origin inside its rigid body (or at world space when physics.body is 'none'). */
   readonly component: ComponentType<WorldItemProps<TProps>>;
 }

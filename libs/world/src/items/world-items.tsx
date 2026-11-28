@@ -37,7 +37,10 @@ function WorldItem({
 }) {
   const props: object = useMemo(() => ({ ...definition.defaults, ...item.props }), [definition, item.props]);
   const { x, z, elevation = 0, yaw = 0 } = item.transform;
-  const y = terrainHeight(x, z) + elevation + (definition.groundOffset?.(props) ?? 0);
+  const y =
+    groundUnder(x, z, definition.footprint?.(props) ?? 0) +
+    elevation +
+    (definition.groundOffset?.(props) ?? 0);
   const { physics, component: Component } = definition;
 
   if (physics.body === 'none') {
@@ -55,4 +58,15 @@ function WorldItem({
       <Component id={item.id} props={props} position={{ x, y, z }} yaw={yaw} store={store} />
     </RigidBody>
   );
+}
+
+/** Lowest terrain height under a disc of radius r (centre + 8 points on the rim). */
+function groundUnder(x: number, z: number, r: number): number {
+  let h = terrainHeight(x, z);
+  if (r <= 0) return h;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    h = Math.min(h, terrainHeight(x + Math.cos(a) * r, z + Math.sin(a) * r));
+  }
+  return h;
 }

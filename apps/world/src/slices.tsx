@@ -5,8 +5,8 @@ const param = new URLSearchParams(location.search).get('slice');
 // Default: the physics-driven Anny. `?slice=ragdoll` is the kinematic fallback (clips + foot IK +
 // powered ragdoll).
 export const currentSlice: MotionSlice = isMotionSlice(param) ? param : 'physical';
-/** The experiment picker only shows when a slice was asked for in the URL. */
-export const showSlicePicker = param !== null;
+/** The experiment picker and stats only show with `?slice=` or `?debug` in the URL. */
+export const showSlicePicker = param !== null || new URLSearchParams(location.search).has('debug');
 
 type Style = (typeof PROCEDURAL_STYLES)[number];
 const styleParam = new URLSearchParams(location.search).get('style');

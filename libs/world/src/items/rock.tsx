@@ -32,6 +32,7 @@ export const rockItem = defineItem({
   defaults: { size: 1, seed: 1, color: '#8a8780' } satisfies RockProps,
   physics: { body: 'fixed', colliders: 'hull' },
   groundOffset: ({ size }) => -size * 0.2, // sink a little so it looks embedded
+  footprint: ({ size }) => size * 0.9,
   component: function Rock({ props: { size, seed, color } }) {
     const geometry = useMemo(() => rockGeometry(size, seed), [size, seed]);
     return (
