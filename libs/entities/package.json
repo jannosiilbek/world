@@ -22,6 +22,6 @@
     "@world/core": "workspace:*",
     "react": "19.3.1",
     "three": "0.187.0",
-    "three-procedural-locomotion": "github:PabloMesquida/three-procedural-locomotion#v0.11.1"
+    "three-procedural-locomotion": "git+https://github.com/PabloMesquida/three-procedural-locomotion.git#v0.11.1"
   }
 }

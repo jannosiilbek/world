@@ -159,8 +159,8 @@ importers:
         specifier: 0.187.0
         version: 0.187.0
       three-procedural-locomotion:
-        specifier: github:PabloMesquida/three-procedural-locomotion#v0.11.1
-        version: git+https://git@github.com:PabloMesquida/three-procedural-locomotion.git#03e7c430c670c887c2910800521d2879ece32617(three@0.187.0)
+        specifier: git+https://github.com/PabloMesquida/three-procedural-locomotion.git#v0.11.1
+        version: git+https://github.com/PabloMesquida/three-procedural-locomotion.git#03e7c430c670c887c2910800521d2879ece32617(three@0.187.0)
 
   libs/input: {}
 
@@ -2799,8 +2799,8 @@ packages:
     peerDependencies:
       three: '>= 0.159.0'
 
-  three-procedural-locomotion@git+https://git@github.com:PabloMesquida/three-procedural-locomotion.git#03e7c430c670c887c2910800521d2879ece32617:
-    resolution: {commit: 03e7c430c670c887c2910800521d2879ece32617, repo: git@github.com:PabloMesquida/three-procedural-locomotion.git, type: git}
+  three-procedural-locomotion@git+https://github.com/PabloMesquida/three-procedural-locomotion.git#03e7c430c670c887c2910800521d2879ece32617:
+    resolution: {commit: 03e7c430c670c887c2910800521d2879ece32617, repo: https://github.com/PabloMesquida/three-procedural-locomotion.git, type: git}
     version: 0.11.1
     peerDependencies:
       three: '>=0.150.0'
@@ -5968,7 +5968,7 @@ snapshots:
     dependencies:
       three: 0.187.0
 
-  three-procedural-locomotion@git+https://git@github.com:PabloMesquida/three-procedural-locomotion.git#03e7c430c670c887c2910800521d2879ece32617(three@0.187.0):
+  three-procedural-locomotion@git+https://github.com/PabloMesquida/three-procedural-locomotion.git#03e7c430c670c887c2910800521d2879ece32617(three@0.187.0):
     dependencies:
       three: 0.187.0
 
