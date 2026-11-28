@@ -4,17 +4,21 @@ import {
   FollowCamera,
   Lighting,
   Terrain,
+  terrainHeight,
   useCameraRig,
   WorldCanvas,
   WorldItems,
 } from '@world/world';
-import { MotionSliceContext, MotionStyleContext } from '@world/entities';
+import { MotionSliceContext, MotionStyleContext, PHYSICAL_ASSETS } from '@world/entities';
 import { ASSETS } from './config/assets';
 import { ITEM_REGISTRY } from './config/items';
 import { SCENE } from './config/scene';
 import { Hud } from './hud';
 import { currentSlice, currentStyle, SliceSwitcher } from './slices';
 import { store } from './store';
+
+PHYSICAL_ASSETS.base = `${import.meta.env.BASE_URL}assets/physical/`;
+PHYSICAL_ASSETS.terrain = terrainHeight;
 
 function Scene() {
   const rig = useCameraRig();

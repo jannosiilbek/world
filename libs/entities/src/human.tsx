@@ -1,5 +1,5 @@
 import { useCursor } from '@react-three/drei';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import {
   CapsuleCollider,
   RigidBody,
@@ -24,7 +24,15 @@ import { HumanMotor, type MotorTuning } from './human-motor';
 import type { GroundQuery } from './motion/foot-ik';
 import { CHARACTER_COLLISION_GROUPS } from './motion/powered-ragdoll';
 import { ProceduralModel } from './motion/procedural-model';
+import { PhysicalBody, yawToHeading, type PhysicalHandle } from './motion/physical/physical-body';
 import { useMotionSlice } from './motion/slice';
+
+/** Where the physical human's assets are served (set by the app; Vite base path aware). */
+export const PHYSICAL_ASSETS: { base: string; terrain?: (x: number, z: number) => number } = { base: '/assets/physical/' };
+/** The tracker's mocap tops out around 3.6 m/s (CMU jog/run). */
+const PHYSICAL_MAX_SPEED = 3.6;
+/** Index of the chest in the tracker's body order. */
+const PHYSICAL_CHEST = 9;
 
 export const CAPSULE_RADIUS = 0.3;
 export const CAPSULE_HALF_HEIGHT = 0.55;
@@ -67,6 +75,25 @@ export function Human({
   const slice = useMotionSlice();
 
   const [motor] = useState(() => new HumanMotor(tuning, initialYaw));
+  const physical = useRef<PhysicalHandle | null>(null);
+  const [spawnVec] = useState(() => new Vector3(spawn.x, spawn.y, spawn.z));
+  const camera = useThree((st) => st.camera);
+  useEffect(() => {
+    if (slice !== 'physical' || !selected) return;
+    const onKey = (e: KeyboardEvent): void => {
+      const ph = physical.current;
+      if (!ph || e.repeat) return;
+      if (e.code === 'KeyF') {
+        const d = new Vector3();
+        camera.getWorldDirection(d);
+        d.y = 0;
+        d.normalize().multiplyScalar(450);
+        ph.send({ type: 'push', body: PHYSICAL_CHEST, fx: d.x, fy: -d.z, fz: 0, steps: 5 });
+      } else if (e.code === 'KeyG') ph.send({ type: 'limp' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [slice, selected, camera]);
   const state = useRef<HumanState>({
     id,
     position: spawn,
@@ -130,6 +157,30 @@ export function Human({
     const controller = controllerRef.current;
     if (!b || !col || !controller) return;
     const dt = w.timestep;
+    if (slice === 'physical') {
+      // The body is simulated in the worker; the motor only turns commands into intent, and the capsule
+      // follows the simulated hips so the rest of the world (camera, AI, selection) sees where it really is.
+      const pose = physical.current?.pose();
+      const at = pose
+        ? { x: pose.hips.x, y: PHYSICAL_ASSETS.terrain?.(pose.hips.x, pose.hips.z) ?? 0, z: pose.hips.z }
+        : state.current.position;
+      const v = motor.step({ dt, position: at, grounded: true });
+      const speed = Math.hypot(v.x, v.z);
+      const k = speed > PHYSICAL_MAX_SPEED ? PHYSICAL_MAX_SPEED / speed : 1;
+      physical.current?.send({ type: 'intent', vx: v.x * k, vy: -v.z * k, facing: yawToHeading(motor.yaw), jump: v.y > 1 });
+      motor.correct({ x: v.x, y: 0, z: v.z }, true);
+      b.setNextKinematicTranslation({ x: at.x, y: at.y, z: at.z });
+      state.current = {
+        id,
+        position: at,
+        velocity: { x: v.x * k, y: 0, z: v.z * k },
+        yaw: pose?.yaw ?? motor.yaw,
+        grounded: true,
+        locomotion: motor.locomotion(true),
+        goal: motor.goal,
+      };
+      return;
+    }
     const p = b.translation();
     const prev = state.current;
     const v = motor.step({ dt, position: p, grounded: prev.grounded });
@@ -160,8 +211,16 @@ export function Human({
     };
   });
 
-  useFrame(() => {
+  const statsAt = useRef(0);
+  useFrame((_, dt) => {
     if (visual.current) visual.current.rotation.y = motor.yaw;
+    if (slice !== 'physical' || !selected) return;
+    statsAt.current -= dt;
+    const pose = physical.current?.pose();
+    const el = document.getElementById('physical-stats');
+    if (!pose || !el || statsAt.current > 0) return;
+    statsAt.current = 0.25;
+    el.textContent = `Reference: ${pose.clip} · policy ${pose.policyMs.toFixed(1)} ms · physics ${pose.physicsMs.toFixed(1)} ms per 33 ms step`;
   });
 
   const [hovered, setHovered] = useState(false);
@@ -173,6 +232,10 @@ export function Human({
   };
 
   return (
+    <>
+    {slice === 'physical' && (
+      <PhysicalBody base={PHYSICAL_ASSETS.base} terrain={PHYSICAL_ASSETS.terrain} spawn={spawnVec} yaw={initialYaw} handle={(h) => (physical.current = h)} />
+    )}
     <RigidBody
       ref={body}
       type="kinematicPosition"
@@ -189,7 +252,7 @@ export function Human({
       />
       <group ref={visual}>
         <Suspense fallback={null}>
-          {slice === 'procedural' && ground ? (
+          {slice === 'physical' ? null : slice === 'procedural' && ground ? (
             <ProceduralModel appearance={appearance} ground={ground} state={state} initialYaw={initialYaw} seed={seedOf(id)} />
           ) : (
             <HumanModel
@@ -215,6 +278,7 @@ export function Human({
       </mesh>
       {selected && <SelectionRing />}
     </RigidBody>
+    </>
   );
 }
 

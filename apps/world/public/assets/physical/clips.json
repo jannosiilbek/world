@@ -1,0 +1,772 @@
+{
+"fps": 30,
+"nq": 59,
+"clips": [
+{
+"name": "16_01",
+"desc": "jump",
+"tags": [
+"jump"
+],
+"start": 0,
+"frames": 80,
+"hold": 0
+},
+{
+"name": "16_02",
+"desc": "jump",
+"tags": [
+"jump"
+],
+"start": 80,
+"frames": 116,
+"hold": 0
+},
+{
+"name": "16_03",
+"desc": "high jump",
+"tags": [
+"jump"
+],
+"start": 196,
+"frames": 102,
+"hold": 0
+},
+{
+"name": "16_04",
+"desc": "high jump",
+"tags": [
+"jump"
+],
+"start": 298,
+"frames": 94,
+"hold": 0
+},
+{
+"name": "16_05",
+"desc": "forward jump",
+"tags": [
+"jump"
+],
+"start": 392,
+"frames": 73,
+"hold": 0
+},
+{
+"name": "16_06",
+"desc": "forward jump",
+"tags": [
+"jump"
+],
+"start": 465,
+"frames": 101,
+"hold": 0
+},
+{
+"name": "16_07",
+"desc": "forward jump",
+"tags": [
+"jump"
+],
+"start": 566,
+"frames": 105,
+"hold": 0
+},
+{
+"name": "16_08",
+"desc": "run/jog, sudden stop",
+"tags": [
+"run",
+"jog",
+"stop"
+],
+"start": 671,
+"frames": 119,
+"hold": 60
+},
+{
+"name": "16_09",
+"desc": "forward jump",
+"tags": [
+"jump"
+],
+"start": 790,
+"frames": 123,
+"hold": 0
+},
+{
+"name": "16_10",
+"desc": "forward jump",
+"tags": [
+"jump"
+],
+"start": 913,
+"frames": 114,
+"hold": 0
+},
+{
+"name": "16_11",
+"desc": "walk, veer left",
+"tags": [
+"walk",
+"veer"
+],
+"start": 1027,
+"frames": 133,
+"hold": 0
+},
+{
+"name": "16_12",
+"desc": "walk, veer left",
+"tags": [
+"walk",
+"veer"
+],
+"start": 1160,
+"frames": 109,
+"hold": 0
+},
+{
+"name": "16_13",
+"desc": "walk, veer right",
+"tags": [
+"walk",
+"veer"
+],
+"start": 1269,
+"frames": 110,
+"hold": 0
+},
+{
+"name": "16_14",
+"desc": "walk, veer right",
+"tags": [
+"walk",
+"veer"
+],
+"start": 1379,
+"frames": 118,
+"hold": 0
+},
+{
+"name": "16_15",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 1497,
+"frames": 116,
+"hold": 0
+},
+{
+"name": "16_16",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 1613,
+"frames": 127,
+"hold": 0
+},
+{
+"name": "16_17",
+"desc": "walk, 90-degree left turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 1740,
+"frames": 129,
+"hold": 0
+},
+{
+"name": "16_18",
+"desc": "walk, 90-degree left turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 1869,
+"frames": 129,
+"hold": 0
+},
+{
+"name": "16_19",
+"desc": "walk, 90-degree right turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 1998,
+"frames": 102,
+"hold": 0
+},
+{
+"name": "16_20",
+"desc": "walk, 90-degree right turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 2100,
+"frames": 125,
+"hold": 0
+},
+{
+"name": "16_21",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 2225,
+"frames": 77,
+"hold": 0
+},
+{
+"name": "16_22",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 2302,
+"frames": 76,
+"hold": 0
+},
+{
+"name": "16_23",
+"desc": "walk, veer left",
+"tags": [
+"walk",
+"veer"
+],
+"start": 2378,
+"frames": 73,
+"hold": 0
+},
+{
+"name": "16_24",
+"desc": "walk, veer left",
+"tags": [
+"walk",
+"veer"
+],
+"start": 2451,
+"frames": 73,
+"hold": 0
+},
+{
+"name": "16_25",
+"desc": "walk, veer right",
+"tags": [
+"walk",
+"veer"
+],
+"start": 2524,
+"frames": 70,
+"hold": 0
+},
+{
+"name": "16_26",
+"desc": "walk, veer right",
+"tags": [
+"walk",
+"veer"
+],
+"start": 2594,
+"frames": 66,
+"hold": 0
+},
+{
+"name": "16_27",
+"desc": "walk, 90-degree left turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 2660,
+"frames": 60,
+"hold": 0
+},
+{
+"name": "16_28",
+"desc": "walk, 90-degree left turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 2720,
+"frames": 65,
+"hold": 0
+},
+{
+"name": "16_29",
+"desc": "walk, 90-degree right turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 2785,
+"frames": 70,
+"hold": 0
+},
+{
+"name": "16_30",
+"desc": "walk, 90-degree right turn",
+"tags": [
+"walk",
+"turn"
+],
+"start": 2855,
+"frames": 66,
+"hold": 0
+},
+{
+"name": "16_31",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 2921,
+"frames": 105,
+"hold": 0
+},
+{
+"name": "16_32",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 3026,
+"frames": 144,
+"hold": 0
+},
+{
+"name": "16_33",
+"desc": "slow walk, stop",
+"tags": [
+"walk",
+"stop"
+],
+"start": 3170,
+"frames": 130,
+"hold": 60
+},
+{
+"name": "16_34",
+"desc": "slow walk, stop",
+"tags": [
+"walk",
+"stop"
+],
+"start": 3300,
+"frames": 146,
+"hold": 60
+},
+{
+"name": "16_35",
+"desc": "run/jog",
+"tags": [
+"run",
+"jog"
+],
+"start": 3446,
+"frames": 40,
+"hold": 0
+},
+{
+"name": "16_36",
+"desc": "run/jog",
+"tags": [
+"run",
+"jog"
+],
+"start": 3486,
+"frames": 46,
+"hold": 0
+},
+{
+"name": "16_37",
+"desc": "run/jog, veer left",
+"tags": [
+"run",
+"jog",
+"veer"
+],
+"start": 3532,
+"frames": 45,
+"hold": 0
+},
+{
+"name": "16_38",
+"desc": "run/jog, veer left",
+"tags": [
+"run",
+"jog",
+"veer"
+],
+"start": 3577,
+"frames": 41,
+"hold": 0
+},
+{
+"name": "16_39",
+"desc": "run/jog, veer right",
+"tags": [
+"run",
+"jog",
+"veer"
+],
+"start": 3618,
+"frames": 36,
+"hold": 0
+},
+{
+"name": "16_40",
+"desc": "run/jog, veer right",
+"tags": [
+"run",
+"jog",
+"veer"
+],
+"start": 3654,
+"frames": 48,
+"hold": 0
+},
+{
+"name": "16_41",
+"desc": "run/jog, 90-degree left turn",
+"tags": [
+"run",
+"jog",
+"turn"
+],
+"start": 3702,
+"frames": 39,
+"hold": 0
+},
+{
+"name": "16_42",
+"desc": "run/jog, 90-degree left turn",
+"tags": [
+"run",
+"jog",
+"turn"
+],
+"start": 3741,
+"frames": 51,
+"hold": 0
+},
+{
+"name": "16_43",
+"desc": "run/jog, 90-degree right turn",
+"tags": [
+"run",
+"jog",
+"turn"
+],
+"start": 3792,
+"frames": 52,
+"hold": 0
+},
+{
+"name": "16_44",
+"desc": "run/jog, 90-degree right turn",
+"tags": [
+"run",
+"jog",
+"turn"
+],
+"start": 3844,
+"frames": 53,
+"hold": 0
+},
+{
+"name": "16_45",
+"desc": "run/jog",
+"tags": [
+"run",
+"jog"
+],
+"start": 3897,
+"frames": 33,
+"hold": 0
+},
+{
+"name": "16_46",
+"desc": "run/jog",
+"tags": [
+"run",
+"jog"
+],
+"start": 3930,
+"frames": 33,
+"hold": 0
+},
+{
+"name": "16_47",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 3963,
+"frames": 103,
+"hold": 0
+},
+{
+"name": "16_48",
+"desc": "run, veer left",
+"tags": [
+"run",
+"veer"
+],
+"start": 4066,
+"frames": 31,
+"hold": 0
+},
+{
+"name": "16_49",
+"desc": "run, veer right",
+"tags": [
+"run",
+"veer"
+],
+"start": 4097,
+"frames": 31,
+"hold": 0
+},
+{
+"name": "16_50",
+"desc": "run, veer right",
+"tags": [
+"run",
+"veer"
+],
+"start": 4128,
+"frames": 32,
+"hold": 0
+},
+{
+"name": "16_51",
+"desc": "run, 90-degree left turn",
+"tags": [
+"run",
+"turn"
+],
+"start": 4160,
+"frames": 44,
+"hold": 0
+},
+{
+"name": "16_52",
+"desc": "run, 90-degree left turn",
+"tags": [
+"run",
+"turn"
+],
+"start": 4204,
+"frames": 42,
+"hold": 0
+},
+{
+"name": "16_53",
+"desc": "run, 90-degree right turn",
+"tags": [
+"run",
+"turn"
+],
+"start": 4246,
+"frames": 35,
+"hold": 0
+},
+{
+"name": "16_54",
+"desc": "run, 90-degree right turn",
+"tags": [
+"run",
+"turn"
+],
+"start": 4281,
+"frames": 34,
+"hold": 0
+},
+{
+"name": "16_55",
+"desc": "run",
+"tags": [
+"run"
+],
+"start": 4315,
+"frames": 44,
+"hold": 0
+},
+{
+"name": "16_56",
+"desc": "run/jog",
+"tags": [
+"run",
+"jog"
+],
+"start": 4359,
+"frames": 41,
+"hold": 0
+},
+{
+"name": "16_57",
+"desc": "run/jog, sudden stop",
+"tags": [
+"run",
+"jog",
+"stop"
+],
+"start": 4400,
+"frames": 126,
+"hold": 60
+},
+{
+"name": "16_58",
+"desc": "walk",
+"tags": [
+"walk"
+],
+"start": 4526,
+"frames": 85,
+"hold": 0
+},
+{
+"name": "16_15_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 4611,
+"frames": 210,
+"hold": 0
+},
+{
+"name": "16_16_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 4821,
+"frames": 216,
+"hold": 0
+},
+{
+"name": "16_21_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 5037,
+"frames": 180,
+"hold": 0
+},
+{
+"name": "16_22_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 5217,
+"frames": 174,
+"hold": 0
+},
+{
+"name": "16_31_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 5391,
+"frames": 192,
+"hold": 0
+},
+{
+"name": "16_32_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 5583,
+"frames": 198,
+"hold": 0
+},
+{
+"name": "16_35_loop",
+"desc": "run/jog (loop)",
+"tags": [
+"run",
+"jog",
+"loop"
+],
+"start": 5781,
+"frames": 144,
+"hold": 0
+},
+{
+"name": "16_36_loop",
+"desc": "run/jog (loop)",
+"tags": [
+"run",
+"jog",
+"loop"
+],
+"start": 5925,
+"frames": 144,
+"hold": 0
+},
+{
+"name": "16_45_loop",
+"desc": "run/jog (loop)",
+"tags": [
+"run",
+"jog",
+"loop"
+],
+"start": 6069,
+"frames": 126,
+"hold": 0
+},
+{
+"name": "16_46_loop",
+"desc": "run/jog (loop)",
+"tags": [
+"run",
+"jog",
+"loop"
+],
+"start": 6195,
+"frames": 120,
+"hold": 0
+},
+{
+"name": "16_47_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 6315,
+"frames": 198,
+"hold": 0
+},
+{
+"name": "16_58_loop",
+"desc": "walk (loop)",
+"tags": [
+"walk",
+"loop"
+],
+"start": 6513,
+"frames": 192,
+"hold": 0
+}
+]
+}

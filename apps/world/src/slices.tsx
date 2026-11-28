@@ -14,6 +14,10 @@ const LABELS: Record<MotionSlice, { title: string; hint: string }> = {
   footik: { title: 'Foot IK', hint: 'Feet planted while in contact, legs reach the real ground, pelvis drops on uneven ground. Try rocks, crates and hills.' },
   ragdoll: { title: 'Powered ragdoll', hint: 'Physics body follows the animation with motors. F shove · G go limp · bump into crates.' },
   procedural: { title: 'Procedural', hint: 'No clips: gait, footsteps and posture computed every frame. Try hills, rocks, crates, jumping.' },
+  physical: {
+    title: 'Physical',
+    hint: 'Fully simulated body (MuJoCo, 52 motors) balanced by an RL tracking policy following motion-matched mocap. WASD walk · Shift run · Space jump · F shove · G go limp. Hills are real physics too.',
+  },
 };
 
 /** Top-right picker that reloads the page with another slice. */
@@ -42,6 +46,7 @@ export function SliceSwitcher() {
         </div>
       )}
       <div className="slice-hint">{info.hint}</div>
+      {currentSlice === 'physical' && <div id="physical-stats" className="slice-hint" />}
     </nav>
   );
 }

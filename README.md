@@ -184,3 +184,6 @@ The live site has a picker (top right) to compare motion pipelines, via `?slice=
 | `footik` | Clips + foot locking, two-bone leg IK onto the physics ground, pelvis drop (`libs/entities/src/motion/foot-ik.ts`). |
 | `ragdoll` | Foot IK + a powered ragdoll: 14 Rapier bodies track the animation with velocity motors. `F` shove, `G` go limp (`motion/powered-ragdoll.ts`). |
 | `procedural` | No clips: [three-procedural-locomotion](https://github.com/PabloMesquida/three-procedural-locomotion) computes gait, footsteps and posture; `&style=tired\|sneaky\|athletic\|heavy` (`motion/procedural-model.tsx`). |
+| `physical` | Fully simulated body: [MuJoCo](https://github.com/google-deepmind/mujoco) WASM physics at 960 Hz, driven by the [ProtoMotions](https://github.com/NVlabs/ProtoMotions) anatomical SOMA motion-tracking policy (ONNX, 30 Hz, in a Web Worker) following motion-matched CMU mocap. Feet really carry the body; hills are a MuJoCo heightfield. `Space` jump, `F` shove, `G` go limp (`motion/physical/`). |
+
+Credits: tracker checkpoint from NVIDIA ProtoMotions under the NVIDIA Open Model License; motion data from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/) (BVH conversion by cgspeed).

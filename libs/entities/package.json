@@ -16,10 +16,12 @@
     ]
   },
   "dependencies": {
+    "@mujoco/mujoco": "4.0.1",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@react-three/rapier": "2.2.0",
     "@world/core": "workspace:*",
+    "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
     "three": "0.187.0",
     "three-procedural-locomotion": "git+https://github.com/PabloMesquida/three-procedural-locomotion.git#v0.11.1"

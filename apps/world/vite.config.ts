@@ -9,6 +9,9 @@ export default defineConfig({
   server: { port: 4200, host: 'localhost' },
   preview: { port: 4300, host: 'localhost' },
   plugins: [react()],
+  // The physical-human worker imports wasm modules; ES workers keep them as separate chunks.
+  worker: { format: 'es' },
+  optimizeDeps: { exclude: ['@mujoco/mujoco', 'onnxruntime-web'] },
   build: {
     outDir: './dist',
     emptyOutDir: true,

@@ -6,8 +6,9 @@ import { createContext, useContext } from 'react';
  * - footik: baseline + foot locking, two-bone leg IK onto the physics ground and pelvis adjustment.
  * - ragdoll: footik + a powered ragdoll (physics bodies that track the animation with motors).
  * - procedural: no clips; gait, footsteps and posture computed every frame (three-procedural-locomotion).
+ * - physical: a fully simulated body (MuJoCo) driven by an RL motion-tracking policy following motion-matched mocap.
  */
-export const MOTION_SLICES = ['baseline', 'footik', 'ragdoll', 'procedural'] as const;
+export const MOTION_SLICES = ['baseline', 'footik', 'ragdoll', 'procedural', 'physical'] as const;
 export type MotionSlice = (typeof MOTION_SLICES)[number];
 
 export const isMotionSlice = (v: string | null): v is MotionSlice =>
