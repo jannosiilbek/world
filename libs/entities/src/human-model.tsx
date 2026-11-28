@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { LoopRepeat, Quaternion, Vector3, type Bone, type Group, type Mesh, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { HumanAppearance } from './appearance';
+import { FaceLife } from './motion/face-life';
 import { FootIk, type GroundQuery } from './motion/foot-ik';
 import { PoweredRagdoll } from './motion/powered-ragdoll';
 
@@ -49,6 +50,7 @@ export function HumanModel({
   }, [scene]);
   const { actions } = useAnimations(animations, group);
   const footIk = useMemo(() => (ground ? new FootIk(model) : null), [ground, model]);
+  const face = useMemo(() => new FaceLife(model), [model]);
   const { rapier, world } = useRapier();
   const camera = useThree((st) => st.camera);
   const ragdoll = useRef<PoweredRagdoll | null>(null);
@@ -134,6 +136,7 @@ export function HumanModel({
 
   // Registered after useAnimations' own frame callback, so it sees this frame's animated pose.
   useFrame((_, delta) => {
+    face.update(Math.min(delta, 0.1));
     if (footIk || ragdollOwner) {
       animated.bones.forEach((b, i) => {
         (animated.pos[i] as Vector3).copy(b.position);

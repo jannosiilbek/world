@@ -120,6 +120,13 @@ OUTFIT = [
     ("shoes", "clothes/shoes05/shoes05.mhclo"),
     ("hair", "hair/short02/short02.mhclo"),
 ]
+# ARKit shapes exported as glTF morph targets: what the runtime needs for blinking, eye movement and
+# small expressions. Anny provides all 52; add names here to export more.
+FACE_SHAPES = [
+    "eyeBlinkLeft", "eyeBlinkRight", "eyeLookDownLeft", "eyeLookDownRight", "eyeLookInLeft", "eyeLookInRight",
+    "eyeLookOutLeft", "eyeLookOutRight", "eyeLookUpLeft", "eyeLookUpRight", "eyeSquintLeft", "eyeSquintRight",
+    "browInnerUp", "browDownLeft", "browDownRight", "mouthSmileLeft", "mouthSmileRight", "jawOpen",
+]
 SKIN_TEXTURE = "skins/young_caucasian_male/young_lightskinned_male_diffuse.png"
 
 
@@ -200,11 +207,19 @@ def parse_mhclo(path: Path):
 def build_anny():
     from anny.models.model_data import TopologyConfig
 
-    full = anny.Anny(rig="mixamo", topology=TopologyConfig(base_mesh="makehuman", remove_unattached_vertices=False))
+    full = anny.Anny(rig="mixamo", topology=TopologyConfig(base_mesh="makehuman", remove_unattached_vertices=False),
+                     facial_actions="all")
     body = anny.Anny(rig="mixamo", topology="anny")
     with torch.no_grad():
         out = full(phenotype_kwargs=PHENOTYPE, return_bone_ends=True)
     base = out["rest_vertices"][0].double().numpy() @ C.T  # every hm08 vertex incl. helpers, A-pose
+    # ARKit facial blend shapes (Anny's facial actions) as per-vertex deltas on the base mesh.
+    morphs = {}
+    with torch.no_grad():
+        neutral = full(phenotype_kwargs=PHENOTYPE)["vertices"][0].double().numpy() @ C.T
+        for name in FACE_SHAPES:
+            o = full(phenotype_kwargs=PHENOTYPE, facial_actions={name: 1.0})
+            morphs[name] = o["vertices"][0].double().numpy() @ C.T - neutral
     poses = out["rest_bone_poses"][0].double().numpy()
     heads = out["rest_bone_heads"][0].double().numpy() @ C.T
     tails = out["rest_bone_tails"][0].double().numpy() @ C.T
@@ -226,12 +241,14 @@ def build_anny():
         pw = np.clip(np.einsum("vk,vkb->vb", w, W[idx]), 0, None)
         mat = parse_kv((path.parent / header["material"]).resolve())
         parts.append({"name": name, "pos": pos, "W": pw / pw.sum(1, keepdims=True), "faces": faces,
+                      "morphs": {k: np.einsum("vk,vkd->vd", w, d[idx]) for k, d in morphs.items()},
                       "uvs": vt, "face_uvs": face_uvs, "mat": mat, "dir": (path.parent / header["material"]).resolve().parent})
 
     bmi = body.base_mesh_vertex_indices.numpy()
     bfaces = bmi[body.faces.numpy()]
-    keep = np.all(bfaces < BODY_VERTS, axis=1) & ~np.isin(bfaces, list(deleted)).any(axis=1)
-    parts.insert(0, {"name": "body", "pos": base, "W": W, "faces": bfaces[keep],
+    # Drop body faces fully hidden under clothes (all corners deleted) so no gaps open at the edges.
+    keep = np.all(bfaces < BODY_VERTS, axis=1) & ~np.isin(bfaces, list(deleted)).all(axis=1)
+    parts.insert(0, {"name": "body", "pos": base, "W": W, "faces": bfaces[keep], "morphs": morphs,
                      "uvs": body.texture_coordinates.double().numpy(),
                      "face_uvs": body.face_texture_coordinate_indices.numpy()[keep],
                      "mat": {"diffuseTexture": SKIN_TEXTURE}, "dir": MH})
@@ -393,6 +410,7 @@ def rebind_to_tpose(a, sol: Soldier) -> None:
         vh = np.concatenate([part["pos"], np.ones((len(part["pos"]), 1))], axis=1)
         m = (part["W"] @ skin.reshape(len(rots), 16)).reshape(-1, 4, 4)
         part["pos"] = np.einsum("vij,vj->vi", m, vh)[:, :3]
+        part["morphs"] = {k: np.einsum("vij,vj->vi", m[:, :3, :3], d) for k, d in part["morphs"].items()}
     tails = np.stack([heads[b] + rots[b] @ a["rots"][b].T @ (a["tails"][b] - a["heads"][b]) for b in range(len(rots))])
     body = a["parts"][0]
     lift = -body["pos"][:BODY_VERTS, 1].min()  # whole body, incl. parts hidden under clothes
@@ -475,6 +493,42 @@ def stance_speed(a, clip) -> float:
     return float(np.median(speeds))
 
 
+def mocap_clips(a):
+    """Walk, Run and Idle from 100STYLE 'Neutral' motion capture (CC BY 4.0), as seamless loops."""
+    import mocap
+
+    relaxed = synth_idle(a, seconds=1.0)[1][0]  # local pose used for bones mocap doesn't have (fingers)
+    relaxed_local = {b: quat_to_mat(relaxed[b]) for b in range(len(a["names"]))}
+    out, speeds = {}, {}
+    # (clip, file, skeleton, target speed m/s or None for idle, gait cycles)
+    plan = [
+        ("Walk", "cmu/16_47.bvh", "cmu", 1.4, 2),
+        ("Run", "cmu/16_46.bvh", "cmu", 4.3, 1),
+        ("Idle", "100style/Neutral_ID.bvh", "style", None, 0),
+    ]
+    names = [n.split(":")[1] for n in a["names"]]
+    for clip, file, kind, target, cycles in plan:
+        src = mocap.Source(file, kind)
+        matched = a["rots"].copy()
+        for sname, bone in src.map.items():
+            b = names.index(bone)
+            matched[b] = swing(a["tails"][b] - a["heads"][b], src.rest_dir[sname]) @ a["rots"][b]
+        if target is None:
+            _, t0, t1 = mocap.best_idle(src, 8.0)
+        else:
+            found = mocap.best_cycle(src, "LeftFoot" if kind == "cmu" else "LeftAnkle", target, cycles=cycles)
+            if found is None:
+                raise SystemExit(f"no clean gait cycle in {file}")
+            _, t0, t1, _ = found
+        q, hip, speed = mocap.retarget_window(a, src, t0, t1, FPS, matched, relaxed_local)
+        q, hip = mocap.close_loop(q, hip)
+        out[clip] = (np.arange(len(q)) / FPS, q, hip)
+        speeds[clip] = speed
+        print(f"{clip}: {file} frames {t0}-{t1} ({(t1 - t0) * src.b.dt:.2f} s), root speed {speed:.2f} m/s")
+    a["mocap_speeds"] = speeds
+    return out
+
+
 def rot(axis: str, deg: float) -> np.ndarray:
     c, s_ = np.cos(np.radians(deg)), np.sin(np.radians(deg))
     if axis == "x":
@@ -554,6 +608,41 @@ def vertex_normals(verts, faces):
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 
 
+# Print/branding to remove from textures: normalized (x0, y0, x1, y1) boxes, inpainted from the cloth.
+TEXTURE_CLEANUP = {
+    "male_casualsuit06_diffuse.png": [(0.19, 0.11, 0.30, 0.165), (0.44, 0.10, 0.63, 0.205), (0.72, 0.14, 0.77, 0.185)],
+}
+
+
+def inpaint(im, boxes):
+    """Fill logo pixels (anything clearly off the cloth colour inside the boxes) by diffusing the cloth."""
+    from PIL import ImageFilter
+
+    a = np.asarray(im.convert("RGB")).astype(np.float64)
+    h, w, _ = a.shape
+    mask = np.zeros((h, w), bool)
+    for x0, y0, x1, y1 in boxes:
+        ys, xs = slice(int(y0 * h), int(y1 * h)), slice(int(x0 * w), int(x1 * w))
+        region = a[ys, xs]
+        cloth = np.median(region.reshape(-1, 3), axis=0)
+        mask[ys, xs] = np.abs(region - cloth).max(-1) > 18
+    from PIL import Image
+
+    mask = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0
+    filled = a.copy()
+    filled[mask] = np.nan
+    for _ in range(200):  # diffusion inpainting
+        pad = np.pad(filled, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        neigh = np.stack([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]])
+        avg = np.nanmean(neigh, axis=0)
+        todo = mask & ~np.isnan(avg[..., 0])
+        filled[todo] = avg[todo]
+        if not np.isnan(filled).any():
+            break
+    # keep the cloth's fine grain: add back high-frequency noise from the original surroundings
+    return Image.fromarray(np.clip(np.nan_to_num(filled), 0, 255).astype(np.uint8))
+
+
 def encode_image(path: Path, alpha: bool, size: int) -> tuple[bytes, str]:
     import io
 
@@ -561,6 +650,8 @@ def encode_image(path: Path, alpha: bool, size: int) -> tuple[bytes, str]:
 
     im = Image.open(path)
     im = im.convert("RGBA" if alpha else "RGB")
+    if path.name in TEXTURE_CLEANUP:
+        im = inpaint(im, TEXTURE_CLEANUP[path.name])
     if max(im.size) > size:
         im = im.resize((size, size), Image.LANCZOS)
     buf = io.BytesIO()
@@ -581,6 +672,14 @@ MATERIAL_STYLE = {
     "clothes": {"roughness": 0.92, "sheen": ([0.35, 0.35, 0.38], 0.7), "size": 2048},
     "shoes": {"roughness": 0.65, "size": 1024},
 }
+
+
+def morph_accessor(w: "Writer", d: np.ndarray) -> dict:
+    d = d.astype(np.float32)
+    if np.abs(d).max() < 1e-6:  # untouched part: an accessor without data is all zeros
+        w.accessors.append({"componentType": 5126, "count": len(d), "type": "VEC3", "min": [0, 0, 0], "max": [0, 0, 0]})
+        return {"POSITION": len(w.accessors) - 1}
+    return {"POSITION": w.add(d, "VEC3", 5126, 34962, minmax=True)}
 
 
 def write_glb(a, clips):
@@ -642,6 +741,7 @@ def write_glb(a, clips):
             },
             "indices": w.add(idx, "SCALAR", 5125, 34963),
             "material": len(materials) - 1,
+            "targets": [morph_accessor(w, part["morphs"][k][vi]) for k in FACE_SHAPES],
         })
         total_v += len(pos)
         total_t += len(idx) // 3
@@ -683,7 +783,8 @@ def write_glb(a, clips):
         "scene": 0,
         "scenes": [{"nodes": [0, mesh_node]}],
         "nodes": nodes,
-        "meshes": [{"name": "Anny", "primitives": primitives}],
+        "meshes": [{"name": "Anny", "primitives": primitives, "weights": [0.0] * len(FACE_SHAPES),
+                    "extras": {"targetNames": FACE_SHAPES}}],
         "materials": materials,
         "textures": textures,
         "images": images,
@@ -747,9 +848,10 @@ if __name__ == "__main__":
     print(f"anny {anny.__version__}: {len(a['names'])} bones, parts {[p['name'] for p in a['parts']]}")
     sol = Soldier(SOLDIER)
     rebind_to_tpose(a, sol)
-    clips = retarget(a, sol)
-    clips["Idle"] = synth_idle(a)
-    a["clip_speeds"] = {name: stance_speed(a, clips[name]) for name in ("Walk", "Run")}
+    clips = {"TPose": retarget(a, sol)["TPose"]}
+    clips.update(mocap_clips(a))
+    a["clip_speeds"] = {name: a["mocap_speeds"][name] for name in ("Walk", "Run")}
+    print("stance check:", {n: round(stance_speed(a, clips[n]), 2) for n in ("Walk", "Run")})
     print("clip speeds (no foot sliding):", {k: round(v, 2) for k, v in a["clip_speeds"].items()})
     write_glb(a, clips)
     write_bones(a)

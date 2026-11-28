@@ -2,9 +2,9 @@ import { isMotionSlice, MOTION_SLICES, PROCEDURAL_STYLES, type MotionSlice } fro
 
 /** Which experimental motion pipeline this page runs, from `?slice=`. */
 const param = new URLSearchParams(location.search).get('slice');
-// Default: the physics-driven Anny. `?slice=ragdoll` is the kinematic fallback (clips + foot IK +
-// powered ragdoll).
-export const currentSlice: MotionSlice = isMotionSlice(param) ? param : 'physical';
+// Default: motion-capture clips played kinematically + foot IK on the terrain, with a powered ragdoll
+// only for reactions (shove, fall). `?slice=physical` is the fully simulated (MuJoCo) experiment.
+export const currentSlice: MotionSlice = isMotionSlice(param) ? param : 'ragdoll';
 /** The experiment picker and stats only show with `?slice=` or `?debug` in the URL. */
 export const showSlicePicker = param !== null || new URLSearchParams(location.search).has('debug');
 
