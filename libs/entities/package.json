@@ -1,0 +1,26 @@
+{
+  "name": "@world/entities",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "nx": {
+    "tags": [
+      "layer:entities"
+    ]
+  },
+  "dependencies": {
+    "@world/core": "workspace:*",
+    "three": "0.187.0",
+    "@react-three/fiber": "9.8.2",
+    "@react-three/drei": "10.7.9",
+    "@react-three/rapier": "2.2.0",
+    "react": "19.3.1"
+  }
+}

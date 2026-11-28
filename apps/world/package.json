@@ -1,0 +1,25 @@
+{
+  "name": "@world/app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "nx": {
+    "name": "world",
+    "tags": [
+      "layer:app"
+    ]
+  },
+  "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@world/controllers": "workspace:*",
+    "@world/core": "workspace:*",
+    "@world/entities": "workspace:*",
+    "@world/input": "workspace:*",
+    "@world/world": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "zustand": "5.1.0"
+  }
+}

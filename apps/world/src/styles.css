@@ -1,0 +1,49 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #c6d3dc;
+}
+.hud {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgb(12 18 24 / 0.62);
+  backdrop-filter: blur(8px);
+  color: #e8eef3;
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: none;
+  user-select: none;
+}
+.hud strong {
+  color: #7cf3ff;
+  font-weight: 600;
+}
+.hud kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.14);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+.hud .muted {
+  color: #9fb0bd;
+}

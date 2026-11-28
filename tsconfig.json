@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./libs/controllers"
+    },
+    {
+      "path": "./libs/entities"
+    },
+    {
+      "path": "./libs/input"
+    },
+    {
+      "path": "./libs/world"
+    },
+    {
+      "path": "./libs/core"
+    },
+    {
+      "path": "./apps/world"
+    }
+  ],
+  "compilerOptions": {}
+}
