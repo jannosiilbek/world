@@ -5,10 +5,10 @@ import {
   rockItem,
   type ItemConfigOf,
 } from '@world/world';
-import { ASSETS, SOLDIER } from './assets';
+import { ANNY, ASSETS } from './assets';
 
 /** Every kind of item the world can contain. Add a definition here once. */
-const DEFINITIONS = [rockItem, createCrateItem(ASSETS.crate), createHumanItem(SOLDIER)] as const;
+const DEFINITIONS = [rockItem, createCrateItem(ASSETS.crate), createHumanItem(ANNY)] as const;
 
 export const ITEM_REGISTRY = createItemRegistry(DEFINITIONS);
 

@@ -50,3 +50,7 @@ Thumbs.db
 .nx/migrate-runs
 # tsc declaration output
 **/out-tsc
+
+# python export tool
+tools/anny-export/.venv
+__pycache__
