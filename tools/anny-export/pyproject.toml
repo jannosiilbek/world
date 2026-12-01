@@ -1,0 +1,9 @@
+[project]
+name = "anny-export"
+version = "0.1.0"
+description = "Exports a skinned glTF human from naver/anny with a Mixamo rig"
+requires-python = ">=3.11,<3.13"
+dependencies = ["anny==0.6.2", "numpy", "pygltflib==1.16.5"]
+
+[tool.uv]
+package = false

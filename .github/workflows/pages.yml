@@ -1,8 +1,10 @@
 name: Deploy to GitHub Pages
 
+# The site always serves main at /<repo>/. Pushes to feat/* branches also publish a preview of every
+# feat/* branch at /<repo>/preview/<name>/ next to it (main's content is rebuilt from main, unchanged).
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -26,12 +30,27 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm nx run-many -t lint typecheck test
-      - run: pnpm nx build world
+      - name: Build main and feat/* previews
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          site="$GITHUB_WORKSPACE/_site"
+          build() { # <git ref> <base path> <output dir>
+            dir="$RUNNER_TEMP/wt-$(echo "$1" | tr '/' '-')"
+            git worktree add --detach "$dir" "$1"
+            (cd "$dir" && pnpm install --frozen-lockfile && BASE_PATH="$2" pnpm nx build world --skip-nx-cache)
+            mkdir -p "$3" && cp -R "$dir/apps/world/dist/." "$3/"
+          }
+          build origin/main "/$REPO/" "$site"
+          for ref in $(git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/feat/'); do
+            name="${ref#origin/feat/}"
+            build "$ref" "/$REPO/preview/$name/" "$site/preview/$name"
+          done
+          ls "$site" "$site/preview" || true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/world/dist
+          path: _site
 
   deploy:
     needs: build

@@ -1,10 +1,10 @@
 import { useGLTF } from '@react-three/drei';
 // import { WanderAiController } from '@world/controllers';
 import { scatterRocks } from '@world/world';
-import { SOLDIER } from './assets';
+import { ANNY } from './assets';
 import type { SceneItem } from './items';
 
-useGLTF.preload(SOLDIER.url);
+useGLTF.preload(ANNY.url);
 
 /** The whole world, declaratively. One entry per thing; add a human or a crate with one line. */
 export const SCENE: readonly SceneItem[] = [

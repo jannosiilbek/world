@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- dense typed-array math; indices are in range by construction */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { type Group, Quaternion, Vector3 } from 'three';
+import { PhysicalSkin, type SimPose } from './physical-skin';
 import type { FromWorker, GeomInfo, TerrainGrid, ToWorker } from './protocol';
 
 /** MuJoCo (Z up) to three (Y up): rotate -90° about X, so (x, y, z) -> (x, z, -y). */
@@ -18,6 +19,7 @@ export interface PhysicalPose {
   readonly clip: string;
   readonly policyMs: number;
   readonly physicsMs: number;
+  readonly falls: number;
 }
 
 export interface PhysicalHandle {
@@ -48,6 +50,8 @@ export function PhysicalBody({
   handle,
   color = '#c99a7d',
   terrain,
+  skin,
+  showCapsules = false,
 }: {
   readonly base: string;
   /** Feet position at spawn, three world frame. */
@@ -57,17 +61,23 @@ export function PhysicalBody({
   readonly color?: string;
   /** World ground height (three frame: y at x, z); becomes the simulation's heightfield. */
   readonly terrain?: ((x: number, z: number) => number) | undefined;
+  /** Skinned human (Mixamo bone names) driven by the simulation; without it the simulation bodies are drawn. */
+  readonly skin?: { readonly url: string; readonly tposeClip?: string } | undefined;
+  /** Draw the simulation's collision bodies too (debug). */
+  readonly showCapsules?: boolean;
 }) {
   const [geoms, setGeoms] = useState<readonly GeomInfo[] | null>(null);
   const [nbody, setNbody] = useState(0);
+  const [rig, setRig] = useState<{ names: readonly string[]; rest: readonly number[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const bodies = useRef<(Group | null)[]>([]);
-  const frames = useRef<{ prev: Frame | null; cur: Frame | null; clip: string; policyMs: number; physicsMs: number }>({
+  const frames = useRef<{ prev: Frame | null; cur: Frame | null; clip: string; policyMs: number; physicsMs: number; falls: number }>({
     prev: null,
     cur: null,
     clip: '',
     policyMs: 0,
     physicsMs: 0,
+    falls: 0,
   });
   const hips = useMemo(() => new Vector3(), []);
 
@@ -78,6 +88,7 @@ export function PhysicalBody({
       const msg = e.data;
       if (msg.type === 'ready') {
         setNbody(msg.bodyNames.length);
+        setRig({ names: msg.bodyNames, rest: msg.rest });
         setGeoms(msg.geoms);
       } else if (msg.type === 'frame') {
         const f = frames.current;
@@ -86,6 +97,7 @@ export function PhysicalBody({
         f.clip = msg.clip;
         f.policyMs = msg.policyMs;
         f.physicsMs = msg.physicsMs;
+        f.falls = msg.falls;
       } else if (msg.type === 'error') {
         setError(msg.message);
       }
@@ -100,7 +112,7 @@ export function PhysicalBody({
         mjToThree(p[3]!, p[4]!, p[5]!, hips);
         const [w, x, y, z] = [q[4]!, q[5]!, q[6]!, q[7]!];
         const heading = Math.atan2(2 * (x * y + w * z), 1 - 2 * (y * y + z * z));
-        return { hips, yaw: headingToYaw(heading), clip: f.clip, policyMs: f.policyMs, physicsMs: f.physicsMs };
+        return { hips, yaw: headingToYaw(heading), clip: f.clip, policyMs: f.policyMs, physicsMs: f.physicsMs, falls: f.falls };
       },
     });
     return () => worker.terminate();
@@ -109,6 +121,7 @@ export function PhysicalBody({
   }, [base]);
 
   useFrame(() => {
+    if (skin && !showCapsules) return;
     const { prev, cur } = frames.current;
     if (!cur) return;
     const a = prev ? Math.min(1, (performance.now() - cur.at) / CONTROL_MS) : 1;
@@ -125,11 +138,38 @@ export function PhysicalBody({
     }
   });
 
+  /** Current pose, interpolated between the last two control steps (MuJoCo frame). */
+  const simPose = (out: SimPose): boolean => {
+    const { prev, cur } = frames.current;
+    if (!cur) return false;
+    const p = prev ?? cur;
+    const a = prev ? Math.min(1, (performance.now() - cur.at) / CONTROL_MS) : 1;
+    for (let i = 0; i < cur.pos.length; i++) out.pos[i] = p.pos[i]! + (cur.pos[i]! - p.pos[i]!) * a;
+    for (let b = 0; b < cur.quat.length / 4; b++) {
+      _q0.set(p.quat[b * 4 + 1]!, p.quat[b * 4 + 2]!, p.quat[b * 4 + 3]!, p.quat[b * 4]!);
+      _q1.set(cur.quat[b * 4 + 1]!, cur.quat[b * 4 + 2]!, cur.quat[b * 4 + 3]!, cur.quat[b * 4]!);
+      _q0.slerp(_q1, a);
+      out.quat[b * 4] = _q0.w;
+      out.quat[b * 4 + 1] = _q0.x;
+      out.quat[b * 4 + 2] = _q0.y;
+      out.quat[b * 4 + 3] = _q0.z;
+    }
+    return true;
+  };
+
   if (error) console.error('Physical human failed:', error);
-  if (!geoms) return null;
+  if (!geoms || !rig) return null;
+  const skinned = skin && (
+    <Suspense fallback={null}>
+      <PhysicalSkin url={skin.url} tposeClip={skin.tposeClip ?? 'TPose'} bodyNames={rig.names} rest={rig.rest} pose={simPose} />
+    </Suspense>
+  );
+  if (skin && !showCapsules) return skinned;
   const byBody = new Map<number, GeomInfo[]>();
   for (const g of geoms) byBody.set(g.body, [...(byBody.get(g.body) ?? []), g]);
   return (
+    <>
+    {skinned}
     <group rotation-x={-Math.PI / 2}>
       {Array.from({ length: nbody }, (_, b) =>
         b === 0 ? null : (
@@ -141,6 +181,7 @@ export function PhysicalBody({
         ),
       )}
     </group>
+    </>
   );
 }
 

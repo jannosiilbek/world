@@ -7,3 +7,4 @@ export * from './motion/foot-ik';
 export * from './motion/powered-ragdoll';
 export * from './motion/procedural-model';
 export * from './motion/physical/physical-body';
+export * from './anny/anny-bones';

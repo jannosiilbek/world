@@ -54,7 +54,7 @@ export function FollowCamera({ store, rig }: { readonly store: WorldStore; reado
       enableDamping
       dampingFactor={0.1}
       enablePan={false}
-      minDistance={2.5}
+      minDistance={1.1}
       maxDistance={22}
       maxPolarAngle={Math.PI * 0.49}
     />
